@@ -1,6 +1,6 @@
 # desmondc9-agent-skills
 
-A collection of Claude Code skills for document processing, investment analysis, and productivity workflows.
+A collection of Claude Code skills for document processing, investment analysis, productivity workflows, and healthcare e-invoice automation.
 
 ## Skills 
 
@@ -287,6 +287,39 @@ npx skills add desmondc9/agent-skills@generate-report -g
 **Prerequisites:** `WebSearch` / `WebFetch` for sourcing data (or user-supplied material). Optional: the `markdown-to-docx` skill for `.docx` delivery; `uv` + network access to Yahoo Finance / akshare for `scripts/fetch_market_data.py` (behind the GFW, export the proxy env vars first).
 
 See the [skill README](./generate-report/SKILL.md) for the four-stage workflow, [REFERENCE.md](./generate-report/REFERENCE.md) for the 12 building blocks, 8 common laws, exhibit/methodology specs, the scoring rubric, and the anti-pattern list, and [templates/two-country-scoring-investment-map.md](./generate-report/templates/two-country-scoring-investment-map.md) for the investment-map genre.
+
+---
+
+### [zhongshan-hospital-invoice](./zhongshan-hospital-invoice/)
+
+Batch-downloads a patient's electronic invoice PDFs from the WeChat mini program of **Zhongshan Hospital (Fudan University)** and reconciles them into a formula-driven Excel summary of all payments.
+
+**Features:**
+- End-to-end automation validated on a real run (36 payments / 35 invoices / zero failures): scan → copy link → download → parse → reconcile → Excel
+- Direct PDF download from the hospital's e-invoice platform, bypassing Chrome's "insecure download" interstitial entirely
+- Retry with backoff plus a `loadPjxx` warm-up call, so the platform's intermittent `HTTP 500` / "密文解密失败" responses never surface as failures
+- GUI driven by OCR text coordinates instead of a vision model — works even when the built-in computer-use VLM is down
+- Cross-session clipboard bridge: the mini program's "复制链接" writes to the isolated desktop's clipboard, which a resident agent reads back
+- Ticket ↔ payment reconciliation by amount + date + time, with explicit "needs manual confirmation" notes instead of guessing when a day has multiple same-amount tickets
+- Ticket-face parsing (ticket number, itemised amounts, issue date) from the PDF itself; archived as `开票日期_票据号_票面金额元.pdf`
+- 3-sheet workbook (payment detail + monthly summary with chart and KPIs + data notes), Excel COM recalculation when available
+
+**Install:**
+```bash
+npx skills add desmondc9/agent-skills@zhongshan-hospital-invoice -g
+```
+
+**Usage:** Ask naturally — the skill triggers on hospital-invoice / payment-record intent:
+
+```
+帮我把杨XX今年的中山医院发票下载下来，按时间汇总成一张表
+把中山医院小程序里患者的电子票据都下载到本地
+补齐 2026 年 3 月到 5 月的中山医院缴费发票
+```
+
+**Prerequisites:** Windows + WeChat (logged in) + the WorkBuddy computer-use isolated desktop; Python 3 with `pywin32`, `pillow`, `rapidocr-onnxruntime`, `pypdf`, `openpyxl`. Microsoft Excel is optional (used only to recalculate formulas).
+
+See the [skill README](./zhongshan-hospital-invoice/SKILL.md) for the 6-step workflow, safety boundaries (read-only — never clicks pay / refund / register), and the `references/` notes on the e-invoice platform API and mini-program UI quirks.
 
 ---
 
